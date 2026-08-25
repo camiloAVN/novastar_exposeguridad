@@ -1,0 +1,85 @@
+// Esquema de base de datos - NovaStar
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Usuarios administradores: son los únicos que pueden entrar al dashboard.
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(ADMIN)
+  /// Ultimo inicio de sesion correcto (auditoria del panel).
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("users")
+}
+
+/// Contador de intentos fallidos de login.
+///
+/// Vive en la base de datos y no en memoria porque en Vercel cada peticion
+/// puede caer en una instancia distinta: un Map en el proceso no frena
+/// ningun ataque de fuerza bruta. Se lleva una fila por clave, y hay dos
+/// claves por intento: una del correo y otra de la IP.
+model LoginAttempt {
+  id          String    @id @default(cuid())
+  /// "email:alguien@dominio.com" o "ip:186.30.x.x"
+  key         String    @unique
+  failures    Int       @default(0)
+  lockedUntil DateTime?
+  lastFailAt  DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([lockedUntil])
+  @@map("login_attempts")
+}
+
+enum Role {
+  ADMIN
+  SUPERADMIN
+}
+
+/// Cada envío del formulario de contacto de la landing.
+model Lead {
+  id             String     @id @default(cuid())
+  name           String
+  email          String
+  phone          String
+  company        String?
+  /// slug del producto de interés (ver src/data/products.ts)
+  productSlug    String
+  /// nombre del producto guardado en el momento del envío (histórico)
+  productName    String
+  message        String?
+  status         LeadStatus @default(NUEVO)
+  notes          String?
+  /// true cuando Resend confirmó el envío del correo de agradecimiento
+  emailSent      Boolean    @default(false)
+  emailMessageId String?
+  source         String     @default("landing")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([productSlug])
+  @@map("leads")
+}
+
+enum LeadStatus {
+  NUEVO
+  CONTACTADO
+  EN_PROCESO
+  CERRADO
+  DESCARTADO
+}

@@ -1,0 +1,277 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night-950: #04060f;
+  --color-night-900: #070c1c;
+  --color-night-850: #0a1122;
+  --color-night-800: #0d1729;
+  --color-night-700: #142138;
+  --color-night-600: #1c2b47;
+  --color-night-500: #2a3c5e;
+
+  --color-nova-50: #ecfeff;
+  --color-nova-100: #cffafe;
+  --color-nova-300: #67e8f9;
+  --color-nova-400: #22d3ee;
+  --color-nova-500: #06b6d4;
+  --color-nova-600: #0891b2;
+
+  --color-plasma-400: #818cf8;
+  --color-plasma-500: #6366f1;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-pulse-slow: pulse-slow 4s ease-in-out infinite;
+  --animate-scan: scan 7s linear infinite;
+  --animate-check-pop: check-pop 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes pulse-slow {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+/* Entrada del check de "solicitud enviada" */
+@keyframes check-pop {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Barrido tipo pantalla LED del portal de inicio */
+@keyframes scan {
+  0% {
+    transform: translateY(-20%);
+  }
+  100% {
+    transform: translateY(120%);
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    background-color: var(--color-night-950);
+    color: #dbe4f3;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-nova-400);
+    color: var(--color-night-950);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-nova-400);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .nova-container {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  /* Rejilla sutil de fondo, guiño a una pantalla LED */
+  .nova-grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(34, 211, 238, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(34, 211, 238, 0.07) 1px, transparent 1px);
+    background-size: 46px 46px;
+  }
+
+  .nova-card {
+    background-color: color-mix(in srgb, var(--color-night-800) 80%, transparent);
+    border: 1px solid var(--color-night-600);
+    border-radius: 1rem;
+    backdrop-filter: blur(6px);
+  }
+
+  /* --- Portal de inicio (src/app/page.tsx) --- */
+
+  /* Línea de luz que recorre el fondo. Se anula si el usuario pidió
+     menos movimiento en el sistema. */
+  .nova-scanline::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 45%;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgba(34, 211, 238, 0.055),
+      transparent
+    );
+    animation: var(--animate-scan);
+  }
+
+  .nova-check {
+    animation: var(--animate-check-pop);
+  }
+
+  .nova-neon-text {
+    text-shadow:
+      0 0 18px rgba(34, 211, 238, 0.45),
+      0 0 46px rgba(34, 211, 238, 0.25);
+  }
+
+  .nova-neon-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    /* Alto cómodo para el toque en móvil (>44px). */
+    padding: 0.95rem 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--color-nova-400) 30%, transparent);
+    border-radius: 1rem;
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--color-night-850) 88%, transparent),
+      color-mix(in srgb, var(--color-night-800) 88%, transparent)
+    );
+    box-shadow:
+      0 0 0 1px rgba(4, 6, 15, 0.6),
+      0 0 22px -8px rgba(34, 211, 238, 0.55);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+    transition:
+      border-color 0.25s ease,
+      box-shadow 0.25s ease,
+      transform 0.25s ease;
+  }
+
+  /* Destello que cruza el botón al pasar el cursor */
+  .nova-neon-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 35%,
+      rgba(34, 211, 238, 0.16) 50%,
+      transparent 65%
+    );
+    transform: translateX(-100%);
+    transition: transform 0.6s ease;
+    pointer-events: none;
+  }
+
+  .nova-neon-btn:hover {
+    border-color: color-mix(in srgb, var(--color-nova-400) 85%, transparent);
+    box-shadow:
+      0 0 0 1px rgba(34, 211, 238, 0.35),
+      0 0 34px -6px rgba(34, 211, 238, 0.75),
+      0 0 70px -20px rgba(99, 102, 241, 0.6);
+    transform: translateY(-2px);
+  }
+
+  .nova-neon-btn:hover::before {
+    transform: translateX(100%);
+  }
+
+  .nova-neon-btn:active {
+    transform: translateY(0);
+  }
+
+  .nova-neon-btn__icono {
+    display: flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--color-nova-400) 35%, transparent);
+    background-color: color-mix(in srgb, var(--color-nova-400) 12%, transparent);
+    color: var(--color-nova-300);
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .nova-neon-btn:hover .nova-neon-btn__icono {
+    background-color: color-mix(in srgb, var(--color-nova-400) 22%, transparent);
+    color: var(--color-nova-100);
+    box-shadow: 0 0 18px -4px rgba(34, 211, 238, 0.9);
+  }
+
+  .nova-gradient-text {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-nova-300),
+      var(--color-nova-400) 40%,
+      var(--color-plasma-400)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Scrollbar acorde al tema oscuro */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-night-900);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-night-600);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-night-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-scanline::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .nova-neon-btn,
+  .nova-neon-btn::before,
+  .nova-neon-btn__icono {
+    transition: none;
+  }
+
+  .nova-check,
+  .animate-ping {
+    animation: none;
+  }
+}
