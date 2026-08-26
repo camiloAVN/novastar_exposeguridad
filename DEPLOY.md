@@ -35,33 +35,46 @@ Si `.env` aparece ahí, **no hagas el push**: revisa el `.gitignore` primero.
 
 ---
 
-## 1. Base de datos
+## 1. Base de datos — Prisma Postgres (la que usa este proyecto)
 
-El plan Hobby de Vercel **no incluye base de datos**. Hay que crear un Postgres
-aparte. Opciones con capa gratuita:
+Se crea desde el propio Vercel: pestaña **Storage → Create Database → Prisma
+Postgres**. Queda vinculada al proyecto y Vercel **inyecta solas** estas tres
+variables, que son la misma cadena de conexión repetida:
 
-- **[Neon](https://neon.tech)** — la recomendada aquí. Gratis: 0,5 GB de
-  almacenamiento y pooler incluido.
-- **[Supabase](https://supabase.com)** — gratis 500 MB.
+- `DATABASE_URL`
+- `POSTGRES_URL`
+- `PRISMA_DATABASE_URL`
 
-En Neon, al crear el proyecto te da dos cadenas de conexión. **Necesitas las
-dos**:
+Es una conexión TCP normal (`postgres://…@db.prisma.io:5432/postgres?sslmode=require`),
+así que el adaptador `PrismaPg` del proyecto funciona sin cambiar una línea.
 
-| Variable | Cuál de las dos | Para qué |
-| --- | --- | --- |
-| `DATABASE_URL` | La **pooled** (dice `-pooler` en el host) | La app en tiempo de ejecución |
-| `DIRECT_URL` | La **directa** (sin `-pooler`) | Las migraciones de Prisma |
+**`DIRECT_URL` se deja vacía.** Prisma Postgres hace el pooling de su lado y no
+expone dos endpoints distintos, así que no hay la separación pooled/directa que
+sí requieren otros proveedores. `prisma.config.ts` cae a `DATABASE_URL` cuando
+`DIRECT_URL` está vacía.
 
-**Por qué dos.** En Vercel cada petición corre en una función que abre su propia
-conexión; sin pooler se agota el límite de conexiones de Postgres con muy poco
-tráfico. Pero el pooler en modo transacción no soporta lo que `prisma migrate`
-necesita (sentencias preparadas, bloqueos de sesión), así que las migraciones
-van por la conexión directa. `prisma.config.ts` ya usa `DIRECT_URL` cuando
-existe.
+> **Si en cambio usas Neon o Supabase**, ahí sí necesitas dos cadenas:
+> `DATABASE_URL` con la **pooled** (dice `-pooler` en el host) y `DIRECT_URL`
+> con la **directa**. El pooler en modo transacción no soporta lo que
+> `prisma migrate` necesita (sentencias preparadas, bloqueos de sesión), así
+> que las migraciones tienen que ir por la conexión directa.
 
-Al elegir la región de la base, escoge la más cercana a la región de las
-funciones de Vercel (por defecto `iad1`, Washington D.C.). Si la base queda en
-Europa y las funciones en EE.UU., cada consulta paga ~100 ms de ida y vuelta.
+### Aplicar el esquema
+
+Con las llaves pegadas en el `.env` local, desde la carpeta del proyecto:
+
+```bash
+npx prisma migrate deploy   # crea las tablas
+npm run db:admin            # crea el usuario administrador
+```
+
+`migrate deploy` solo aplica las migraciones pendientes: nunca borra datos, así
+que es seguro repetirlo. Para comprobar antes qué falta por aplicar:
+`npx prisma migrate status`.
+
+> **Antes de correr `db:admin` contra producción**, asegúrate de que
+> `SEED_DEMO_LEADS` esté vacío en el `.env`. Si vale `true` te mete 3 leads
+> falsos en la base real.
 
 ---
 
@@ -99,11 +112,13 @@ Repositorio **privado** si es posible.
 
 | Variable | Valor |
 | --- | --- |
-| `DATABASE_URL` | Cadena **pooled** de Neon |
-| `DIRECT_URL` | Cadena **directa** de Neon |
+| `DATABASE_URL` | **Ya está**: la inyecta Prisma Postgres al vincular la base |
 | `AUTH_SECRET` | Uno **nuevo**: `npx auth secret` (o el comando de abajo) |
 | `AUTH_TRUST_HOST` | `true` |
 | `NEXT_PUBLIC_SITE_URL` | La URL final, p. ej. `https://novastar.vercel.app` |
+
+Con Prisma Postgres vinculada desde *Storage*, la única variable de base de
+datos ya viene puesta: solo hay que añadir las tres de abajo a mano.
 
 Generar un `AUTH_SECRET` en Windows/PowerShell:
 
@@ -169,29 +184,39 @@ Las tablas ya existen, pero **no hay ningún usuario**: sin este paso el login n
 deja entrar a nadie. El seed se corre desde tu máquina apuntando a la base de
 producción.
 
-1. Crea un archivo temporal `.env.prod` (está gitignoreado) con:
+Si tu `.env` local ya apunta a la base de producción (es el caso al pegar las
+llaves de Prisma Postgres), basta con:
+
+```bash
+npm run db:admin
+```
+
+Si prefieres no mezclar producción con tu `.env` de desarrollo, usa un archivo
+aparte (`.env.prod` está gitignoreado):
 
 ```env
-DIRECT_URL="la-cadena-directa-de-neon"
-DATABASE_URL="la-cadena-directa-de-neon"
+DATABASE_URL="la-cadena-de-produccion"
 SEED_ADMIN_NAME="Administrador NovaStar"
 SEED_ADMIN_EMAIL="novastarcolombia@gmail.com"
 SEED_ADMIN_PASSWORD="la-contraseña-real"
+SEED_DEMO_LEADS=""
 ```
-
-2. Córrelo:
 
 ```bash
 npx dotenv -e .env.prod -- npm run db:admin
+rm .env.prod    # bórralo al terminar
 ```
-
-3. **Borra `.env.prod`** cuando termines.
 
 Verás `✔ Administrador listo: novastarcolombia@gmail.com`. La contraseña no se
 imprime a propósito.
 
 Para cambiar la contraseña más adelante: repite el proceso con otro valor en
 `SEED_ADMIN_PASSWORD` (hace *upsert* sobre el mismo correo).
+
+> **Aviso sobre el `.env` local.** Mientras `DATABASE_URL` apunte a producción,
+> `npm run dev` y `npm run db:studio` trabajan **sobre los datos reales**. Para
+> volver a la base local de Docker, restaura:
+> `DATABASE_URL="postgresql://novastar:novastar@localhost:5434/novastar?schema=public"`
 
 ---
 
