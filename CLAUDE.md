@@ -44,6 +44,16 @@ cambias uno, cámbialo en los tres.
 
 ## Trampas conocidas (no "arreglar" sin leer esto)
 
+**`allowScripts` en `package.json`: no lo borres.** npm 12 (el que usa Vercel)
+bloquea los scripts de instalación de las dependencias por defecto. Sin esa
+lista, el `postinstall` de `@prisma/engines` no descarga el `schema-engine`
+(20 MB) y **`prisma migrate deploy` falla en el build de Vercel**. El aviso
+engaña porque sale como `npm warn`, no como error, y el fallo aparece varios
+pasos después. Los cuatro aprobados son legítimos: `@prisma/engines` y `prisma`
+(binarios del motor), `esbuild` (viene de `tsx`, lo usa el seed) y
+`unrs-resolver` (resolvedor nativo de `eslint-config-next`). npm 11 en local
+ignora el campo, así que esto solo se nota al desplegar.
+
 **`src/proxy.ts`, no `src/middleware.ts`.** Next 16 renombró la convención;
 con el nombre viejo el build avisa en cada compilación. Es el mismo archivo
 con el mismo `config.matcher`.

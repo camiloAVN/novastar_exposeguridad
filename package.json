@@ -2,6 +2,12 @@
   "name": "novastar",
   "version": "0.1.0",
   "private": true,
+  "allowScripts": {
+    "@prisma/engines": true,
+    "prisma": true,
+    "esbuild": true,
+    "unrs-resolver": true
+  },
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "prisma generate && prisma migrate deploy && next build",
