@@ -242,21 +242,36 @@ Y a mano, en el navegador:
 - [ ] **No compartir la cuenta de administrador** por WhatsApp ni pegarla en un
       chat de grupo.
 
-### Los catálogos PDF pesan 21 MB
+### Los catálogos PDF (ya comprimidos)
 
-`catalogo-light-magic-systems.pdf` son 15 MB y el de NovaStar 5,8 MB. Cada
-descarga consume ese ancho de banda del plan Hobby (100 GB/mes):
+Los dos catálogos pesaban 21 MB entre ambos. Se recomprimieron **solo las
+imágenes** (reescaladas a 1200 px de lado mayor y JPEG calidad 72), sin tocar
+texto, páginas, fuentes ni maquetación:
 
-| Descargas del PDF grande | Consumo |
+| Archivo | Antes | Ahora |
+| --- | --- | --- |
+| `catalogo-light-magic-systems.pdf` | 15,2 MB | 8,9 MB |
+| `catalogo-novastar.pdf` | 5,8 MB | 4,6 MB |
+| **Total** | **21,0 MB** | **13,5 MB** (−36%) |
+
+No se puede bajar mucho más sin que se note: el resto de las imágenes ya
+estaban comprimidas al límite (se comprobó que reencodearlas no ganaba nada) y
+lo que queda son fuentes y contenido vectorial.
+
+Cada descarga consume ancho de banda del plan Hobby (100 GB/mes):
+
+| Descargas del PDF grande (8,9 MB) | Consumo |
 | --- | --- |
-| 500 | 7,5 GB |
-| 2.000 | 30 GB |
-| 6.500 | ~100 GB — límite del plan |
+| 500 | 4,5 GB |
+| 2.000 | 18 GB |
+| 11.000 | ~100 GB — límite del plan |
 
-Con el volumen esperado en la feria no se llega al tope, pero **comprimir los
-PDF es la mejora de mayor impacto** que puedes hacer: bajarlos a 3-4 MB reduce
-el consumo a la cuarta parte y hace que la descarga sea mucho más rápida en el
-4G saturado de un recinto ferial. Cualquier compresor de PDF sirve.
+Con el volumen esperado en la feria no se acerca al tope.
+
+> Si hay que rehacerlo, el script está en el historial de la sesión; usa
+> `pikepdf` + `Pillow` y sustituye cada XObject de tipo `/Image` recorriendo
+> **todos** los objetos del PDF (no solo los de `/Resources` de cada página:
+> muchas imágenes viven anidadas dentro de Form XObjects).
 
 ---
 
