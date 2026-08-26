@@ -96,8 +96,7 @@ SEED_ADMIN_REMOVE_OTHERS=true npm run db:admin
 | Script             | Qué hace                                                |
 | ------------------ | ------------------------------------------------------- |
 | `npm run dev`      | Servidor de desarrollo en el puerto 3001                |
-| `npm run build`    | Cliente de Prisma + `migrate deploy` + compilar (es el que usa Vercel) |
-| `npm run build:local` | Igual pero sin aplicar migraciones                   |
+| `npm run build`    | Genera el cliente de Prisma y compila (no toca la base)  |
 | `npm run start`    | Sirve la build de producción                            |
 | `npm run lint`     | ESLint                                                  |
 | `npm run db:up`    | Levanta Postgres + Adminer con Docker                   |
@@ -203,9 +202,10 @@ formulario, en el footer y en los filtros del dashboard.
 Guía paso a paso: **[`DEPLOY.md`](./DEPLOY.md)**.
 
 Resumen: el plan Hobby de Vercel no incluye base de datos, así que hay que
-contratar un Postgres aparte (Neon tiene capa gratuita). `npm run build` ya
-corre `prisma migrate deploy`, así que el esquema se aplica solo en el primer
-despliegue.
+crear un Postgres aparte (este proyecto usa **Prisma Postgres**, desde la
+pestaña *Storage* del propio Vercel). El build **no** aplica migraciones: se
+corren aparte con `npm run db:deploy`, para que un problema de conexión no
+tumbe un despliegue.
 
 ---
 

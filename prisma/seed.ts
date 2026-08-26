@@ -2,11 +2,10 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { exigirDbUrl } from "../src/lib/db-url";
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({
-    connectionString: process.env.DIRECT_URL || process.env.DATABASE_URL,
-  }),
+  adapter: new PrismaPg({ connectionString: exigirDbUrl() }),
 });
 
 /** Coste de bcrypt. 12 ≈ 250 ms por verificacion: caro para un atacante, imperceptible al entrar. */

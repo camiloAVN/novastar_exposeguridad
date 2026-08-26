@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { resolverDbUrl } from "./src/lib/db-url";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -8,10 +9,9 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // El CLI (migraciones, studio, seed) usa la conexion DIRECTA cuando
-    // existe. En produccion DATABASE_URL apunta al pooler (pgbouncer) y
-    // ahi las migraciones fallan: no soporta sentencias preparadas ni
-    // bloqueos de sesion. En local DIRECT_URL va vacia y se usa la misma.
-    url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
+    // Ver src/lib/db-url.ts: acepta DIRECT_URL, DATABASE_URL, POSTGRES_URL o
+    // PRISMA_DATABASE_URL, porque el nombre depende del proveedor y de cómo
+    // se haya vinculado la base al proyecto.
+    url: resolverDbUrl(),
   },
 });

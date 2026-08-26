@@ -97,8 +97,10 @@ Repositorio **privado** si es posible.
 
 1. [vercel.com/new](https://vercel.com/new) → importa el repositorio.
 2. Framework: **Next.js** (se detecta solo).
-3. **No toques** los comandos de build: Vercel usa `npm run build`, que ya hace
-   `prisma generate && prisma migrate deploy && next build`.
+3. **No toques** los comandos de build: Vercel usa `npm run build`, que hace
+   `prisma generate && next build`. **El build no toca la base de datos**: las
+   migraciones se aplican aparte (paso 1), así un problema de conexión nunca
+   tumba un despliegue.
 4. Antes de darle *Deploy*, carga las variables de entorno (siguiente paso).
 
 ---
@@ -167,14 +169,17 @@ máquina (paso 6). No hacen falta en Vercel.
 
 ## 5. Primer despliegue
 
-Dale a **Deploy**. En el registro del build verás:
+Dale a **Deploy**. El build solo genera el cliente de Prisma y compila Next:
+no se conecta a la base, así que no puede fallar por eso.
 
-```
-Applying migration `20260816200447_init`
-Applying migration `20260825120000_login_security`
-```
+**Pero la app sí necesita la base en tiempo de ejecución.** Si `DATABASE_URL`
+no está entre las variables del proyecto, el sitio compila y la portada se ve,
+pero el formulario de contacto y el panel fallan al primer uso. Compruébalo en
+*Settings → Environment Variables* antes de dar por bueno el despliegue.
 
-Si el build falla con un error de conexión a la base, revisa `DIRECT_URL`.
+El código acepta la cadena bajo cualquiera de estos nombres —`DIRECT_URL`,
+`DATABASE_URL`, `POSTGRES_URL` o `PRISMA_DATABASE_URL`— porque cada proveedor
+inyecta el suyo (ver `src/lib/db-url.ts`).
 
 ---
 
@@ -302,9 +307,17 @@ Con el volumen esperado en la feria no se acerca al tope.
 
 ## Problemas frecuentes
 
-**El build falla en `prisma migrate deploy`.**
-`DIRECT_URL` mal puesta, o apunta al pooler. Debe ser la cadena **sin**
-`-pooler`.
+**`Error: Connection url is empty` durante el build.**
+Ya no debería pasar: el build no se conecta a la base. Si lo ves, es que el
+`build` de `package.json` volvió a incluir `prisma migrate deploy`. Déjalo en
+`prisma generate && next build` y aplica las migraciones con
+`npm run db:deploy`.
+
+**El sitio compila pero el formulario y el panel dan error 500.**
+Falta la cadena de conexión en las variables del proyecto en Vercel. Se acepta
+como `DATABASE_URL`, `POSTGRES_URL`, `PRISMA_DATABASE_URL` o `DIRECT_URL`; si
+creaste la base desde *Storage*, comprueba que esté **vinculada a este
+proyecto** y marcada para el entorno que despliegas.
 
 **El login redirige en bucle o da error de `UntrustedHost`.**
 Falta `AUTH_TRUST_HOST=true`, o definiste `NEXTAUTH_URL` con un valor que no

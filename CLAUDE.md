@@ -12,8 +12,7 @@ en español; mantén ese idioma.
 
 ```bash
 npm run dev          # desarrollo en http://localhost:3001
-npm run build        # prisma generate + migrate deploy + next build (el de Vercel)
-npm run build:local  # igual pero sin tocar la base de datos
+npm run build        # prisma generate + next build (no toca la base de datos)
 npm run lint         # eslint (sin argumentos: usa eslint.config.mjs)
 npm run setup        # docker + migración + seed, todo de una
 
@@ -43,6 +42,19 @@ ocupados por otros contenedores. Por eso: **app 3001, Postgres 5434, Adminer
 cambias uno, cámbialo en los tres.
 
 ## Trampas conocidas (no "arreglar" sin leer esto)
+
+**El build no debe tocar la base de datos.** `npm run build` es solo
+`prisma generate && next build`. Las migraciones van aparte
+(`npm run db:deploy`). Tenerlas en el build hacía que cualquier despliegue
+fallara si la base no respondía, y en Vercel las variables de la base pueden
+no estar durante el build ("Connection url is empty").
+
+Ligado a eso: `src/lib/prisma.ts` crea el cliente **de forma perezosa** (un
+Proxy). `next build` importa ese módulo al recolectar los datos de las
+páginas; si el cliente se construyera al importar, el build se caería con
+"Failed to collect page data" cuando no hay conexión. La URL se resuelve en
+`src/lib/db-url.ts`, que acepta `DIRECT_URL`, `DATABASE_URL`, `POSTGRES_URL`
+o `PRISMA_DATABASE_URL` porque el nombre depende del proveedor.
 
 **`allowScripts` en `package.json`: no lo borres.** npm 12 (el que usa Vercel)
 bloquea los scripts de instalación de las dependencias por defecto. Sin esa
