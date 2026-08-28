@@ -30,8 +30,7 @@ Si `.env` aparece ahí, **no hagas el push**: revisa el `.gitignore` primero.
 
 > Si alguna vez subiste un `.env` por error, no basta con borrarlo en un commit
 > nuevo: queda en el historial. Hay que rotar los secretos (generar un
-> `AUTH_SECRET` nuevo, una API key de Resend nueva y cambiar la contraseña de la
-> base de datos).
+> `AUTH_SECRET` nuevo y cambiar la contraseña de la base de datos).
 
 ---
 
@@ -136,29 +135,12 @@ $bytes = New-Object byte[] 32
 > **No definas `NEXTAUTH_URL` en Vercel.** Auth.js v5 detecta el dominio solo, y
 > un valor equivocado rompe el login con un bucle de redirecciones.
 
-### Correo (opcional, pero recomendado para la feria)
-
-| Variable | Valor |
-| --- | --- |
-| `RESEND_API_KEY` | API key de [resend.com](https://resend.com) |
-| `RESEND_FROM` | `NovaStar <comercial@tudominio.com>` (dominio verificado) |
-| `RESEND_SALES_INBOX` | Correo del equipo comercial (copia interna) |
-
-Si `RESEND_API_KEY` queda vacía el sitio funciona igual: el lead se guarda y
-queda marcado como "correo no enviado" en el panel.
-
-> `onboarding@resend.dev` **solo entrega correos a la dirección con la que te
-> registraste en Resend**. Para la feria hay que verificar un dominio propio, o
-> los visitantes no reciben nada.
-
 ### Ajustes finos (opcionales, tienen valores por defecto)
 
 | Variable | Por defecto | Qué hace |
 | --- | --- | --- |
 | `LOGIN_MAX_ATTEMPTS` | `5` | Intentos fallidos antes de bloquear |
 | `LOGIN_LOCK_MINUTES` | `15` | Duración del bloqueo |
-| `LEAD_RATE_LIMIT` | `30` | Envíos del formulario por IP |
-| `LEAD_RATE_WINDOW_MINUTES` | `10` | Ventana de ese límite |
 
 ### Las que **no** van en Vercel
 
@@ -264,9 +246,8 @@ Y a mano, en el navegador:
       *antes*. Un QR impreso no se puede cambiar. Si es dominio propio,
       configúralo en Vercel y actualiza `NEXT_PUBLIC_SITE_URL` (requiere un
       redespliegue: se hornea en el build).
-- [ ] **Correo verificado en Resend** con dominio propio.
 - [ ] **Borrar los leads de prueba** desde el panel antes del día 1.
-- [ ] **Exportar a CSV** al final de cada día desde `/dashboard/leads`. Es la
+- [ ] **Exportar a Excel** al final de cada día desde `/dashboard/leads`. Es la
       copia de seguridad de los datos de la feria; no dependas solo de la capa
       gratuita de Neon.
 - [ ] **No compartir la cuenta de administrador** por WhatsApp ni pegarla en un
@@ -330,11 +311,6 @@ producción.
 **"Demasiados intentos fallidos" y no era yo.**
 El bloqueo es por correo y por IP y dura 15 minutos. Se puede levantar a mano
 borrando la fila correspondiente en la tabla `login_attempts`.
-
-**Los correos no llegan.**
-`RESEND_FROM` usa un dominio no verificado, o sigue en `onboarding@resend.dev`
-(que solo escribe a tu propia dirección). Los leads igual quedan guardados: el
-panel los marca con "correo no enviado".
 
 **Error de conexiones agotadas en Postgres.**
 `DATABASE_URL` apunta a la cadena directa en vez de la pooled. Cámbiala por la

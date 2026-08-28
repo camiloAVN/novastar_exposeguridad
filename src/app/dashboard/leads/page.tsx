@@ -27,7 +27,6 @@ export default async function LeadsPage() {
     message: lead.message,
     status: lead.status,
     notes: lead.notes,
-    emailSent: lead.emailSent,
     createdAt: lead.createdAt.toISOString(),
   }));
 

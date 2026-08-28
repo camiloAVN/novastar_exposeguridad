@@ -100,7 +100,7 @@ export default async function ProductPage({ params }: PageProps) {
               </div>
 
               <p className="mt-5 text-sm leading-relaxed text-slate-400">
-                Déjanos tus datos y te enviamos la ficha técnica completa, la
+                Déjanos tus datos y te llevamos la ficha técnica completa, la
                 disponibilidad y una propuesta ajustada a tu pantalla.
               </p>
 

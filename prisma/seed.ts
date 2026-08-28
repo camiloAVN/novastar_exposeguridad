@@ -91,7 +91,6 @@ async function main() {
           productName: "NovaStar MX40 Pro",
           message: "Necesito cotización para un LED de 6x3 m en un auditorio.",
           status: "NUEVO",
-          emailSent: true,
         },
         {
           name: "Carlos Medina",
@@ -102,7 +101,6 @@ async function main() {
           productName: "NovaStar Taurus TB60",
           message: "Queremos administrar 12 pantallas desde una sola plataforma.",
           status: "CONTACTADO",
-          emailSent: true,
         },
         {
           name: "Diana Gómez",
@@ -111,7 +109,6 @@ async function main() {
           productSlug: "asesoria-general",
           productName: "Aún no lo sé / necesito asesoría",
           status: "NUEVO",
-          emailSent: false,
         },
       ],
     });

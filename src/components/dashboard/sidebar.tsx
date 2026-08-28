@@ -11,6 +11,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { NovaLogo } from "@/components/site/logo";
 import { logout } from "@/actions/auth";
 
 const NAV = [
@@ -48,9 +49,7 @@ export function DashboardSidebar({ user }: SidebarProps) {
     <>
       {/* Barra superior en móvil */}
       <div className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-night-700 bg-night-900 px-5 lg:hidden">
-        <span className="text-base font-extrabold tracking-[0.2em] text-white">
-          NOVA<span className="text-nova-400">STAR</span>
-        </span>
+        <NovaLogo className="h-7 w-auto" />
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -76,13 +75,8 @@ export function DashboardSidebar({ user }: SidebarProps) {
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center gap-2.5 border-b border-night-700 px-5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-nova-400 to-plasma-500">
-            <span className="h-3 w-3 rounded-sm bg-night-950" />
-          </span>
-          <span className="text-base font-extrabold tracking-[0.18em] text-white">
-            NOVA<span className="text-nova-400">STAR</span>
-          </span>
+        <div className="flex h-16 items-center border-b border-night-700 px-5">
+          <NovaLogo className="h-7 w-auto" />
         </div>
 
         <nav className="flex-1 space-y-1 p-3">

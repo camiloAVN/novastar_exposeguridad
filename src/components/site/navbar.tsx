@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, X, LogIn, ExternalLink } from "lucide-react";
 import { useUIStore } from "@/store/ui-store";
+import { NovaLogo } from "./logo";
 
 const LINKS = [
   { href: "/landing#productos", label: "Productos" },
@@ -68,16 +68,7 @@ export function Navbar() {
           className="flex shrink-0 items-center"
           aria-label="NovaStar, inicio"
         >
-          {/* El PNG original es muy ancho (19664×3661): se fija la altura y el
-              ancho se calcula solo para no deformarlo. */}
-          <Image
-            src="/imgs/Logo_NovaStar_Blanco.png"
-            alt="NovaStar"
-            width={966}
-            height={180}
-            priority
-            className="h-7 w-auto sm:h-8"
-          />
+          <NovaLogo className="h-7 w-auto sm:h-8" priority />
         </Link>
 
         <ul className="hidden items-center gap-7 lg:flex">

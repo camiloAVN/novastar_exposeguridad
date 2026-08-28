@@ -3,27 +3,23 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { leadSchema, zodErrorToFieldErrors } from "@/lib/validations";
 import { getProductLabel } from "@/data/products";
-import { sendLeadThankYouEmail, sendSalesNotification } from "@/lib/mail";
-import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 /**
- * Cuantos envios se permiten por IP y en cuanto tiempo.
+ * Producto que se guarda cuando el lead no trae ninguno.
  *
- * OJO con bajarlo: en una feria decenas de visitantes salen por la MISMA IP
- * (el WiFi del recinto o el NAT del operador movil). Un limite pensado para
- * "una persona = una IP" deja fuera a gente real. El limite sigue existiendo
- * para frenar bots, pero holgado.
+ * El formulario ya no pregunta por el producto: el slug solo llega cuando el
+ * visitante entra desde la ficha de un producto. El resto de leads quedan
+ * con este valor, que ya existe en el catálogo y sigue siendo filtrable
+ * desde el dashboard.
  */
-const LEAD_LIMIT = Number(process.env.LEAD_RATE_LIMIT) || 30;
-const LEAD_WINDOW_MS =
-  (Number(process.env.LEAD_RATE_WINDOW_MINUTES) || 10) * 60 * 1000;
+const PRODUCTO_POR_DEFECTO = "asesoria-general";
 
 /**
  * POST /api/leads — público.
  *
- * Flujo pedido: primero se guarda el lead en la base de datos y solo
- * después se intenta enviar el correo. Si el correo falla, el lead ya
- * quedó registrado y el fallo se refleja en `emailSent`.
+ * Sin límite por IP y sin correo automático: el equipo comercial contacta a
+ * mano y además carga leads desde su propia tabla. Solo queda el honeypot,
+ * que no molesta a nadie real.
  */
 export async function POST(request: Request) {
   let json: unknown;
@@ -58,26 +54,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const ip = getClientIp(request);
-  const limit = rateLimit(`lead:${ip}`, {
-    limit: LEAD_LIMIT,
-    windowMs: LEAD_WINDOW_MS,
-  });
-  if (!limit.allowed) {
-    return NextResponse.json(
-      {
-        ok: false,
-        message: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(
-          limit.retryAfterSeconds / 60,
-        )} minuto(s).`,
-      },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
-    );
-  }
+  const productSlug = data.productSlug ?? PRODUCTO_POR_DEFECTO;
+  const productName = getProductLabel(productSlug);
 
-  const productName = getProductLabel(data.productSlug);
-
-  // 1) Guardar en base de datos
   let lead;
   try {
     lead = await prisma.lead.create({
@@ -86,7 +65,7 @@ export async function POST(request: Request) {
         email: data.email,
         phone: data.phone,
         company: data.company,
-        productSlug: data.productSlug,
+        productSlug,
         productName,
         message: data.message,
       },
@@ -103,40 +82,10 @@ export async function POST(request: Request) {
     );
   }
 
-  // 2) Enviar el correo de agradecimiento
-  const emailResult = await sendLeadThankYouEmail({
-    to: lead.email,
-    name: lead.name,
-    productName: lead.productName,
-    productSlug: lead.productSlug,
-  });
-
-  if (emailResult.sent) {
-    await prisma.lead.update({
-      where: { id: lead.id },
-      data: { emailSent: true, emailMessageId: emailResult.messageId },
-    });
-  } else {
-    console.warn(`[leads] correo no enviado (${lead.email}):`, emailResult.reason);
-  }
-
-  // 3) Aviso interno al equipo comercial (no bloquea la respuesta)
-  void sendSalesNotification({
-    name: lead.name,
-    email: lead.email,
-    phone: lead.phone,
-    company: lead.company ?? undefined,
-    productName: lead.productName,
-    message: lead.message ?? undefined,
-  });
-
   return NextResponse.json(
     {
       ok: true,
-      message: emailResult.sent
-        ? "¡Listo! Te enviamos un correo de confirmación."
-        : "¡Listo! Recibimos tu solicitud y te contactaremos muy pronto.",
-      emailSent: emailResult.sent,
+      message: "¡Listo! Recibimos tu solicitud y te contactaremos muy pronto.",
       leadId: lead.id,
     },
     { status: 201 },

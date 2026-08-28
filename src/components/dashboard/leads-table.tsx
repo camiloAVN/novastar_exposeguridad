@@ -3,16 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Building2,
-  Download,
   Loader2,
   Mail,
-  MailWarning,
   Phone,
   Search,
+  Sheet,
   Trash2,
   X,
 } from "lucide-react";
 import { PRODUCT_OPTIONS } from "@/data/products";
+import { LEAD_STATUS_LABELS, LEAD_STATUSES } from "@/lib/lead-status";
 import {
   selectFilteredLeads,
   useLeadsStore,
@@ -20,33 +20,14 @@ import {
   type LeadStatus,
 } from "@/store/leads-store";
 
-const STATUS_META: Record<
-  LeadStatus,
-  { label: string; className: string }
-> = {
-  NUEVO: {
-    label: "Nuevo",
-    className: "border-nova-400/40 bg-nova-400/15 text-nova-300",
-  },
-  CONTACTADO: {
-    label: "Contactado",
-    className: "border-blue-400/40 bg-blue-400/15 text-blue-300",
-  },
-  EN_PROCESO: {
-    label: "En proceso",
-    className: "border-amber-400/40 bg-amber-400/15 text-amber-300",
-  },
-  CERRADO: {
-    label: "Cerrado",
-    className: "border-emerald-400/40 bg-emerald-400/15 text-emerald-300",
-  },
-  DESCARTADO: {
-    label: "Descartado",
-    className: "border-slate-500/40 bg-slate-500/15 text-slate-400",
-  },
+/** Los nombres visibles viven en `@/lib/lead-status`; aquí solo el color. */
+const STATUS_CLASS: Record<LeadStatus, string> = {
+  NUEVO: "border-nova-400/40 bg-nova-400/15 text-nova-300",
+  CONTACTADO: "border-blue-400/40 bg-blue-400/15 text-blue-300",
+  EN_PROCESO: "border-amber-400/40 bg-amber-400/15 text-amber-300",
+  CERRADO: "border-emerald-400/40 bg-emerald-400/15 text-emerald-300",
+  DESCARTADO: "border-slate-500/40 bg-slate-500/15 text-slate-400",
 };
-
-const STATUSES = Object.keys(STATUS_META) as LeadStatus[];
 
 export function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
   const store = useLeadsStore();
@@ -68,6 +49,7 @@ export function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
   } = store;
 
   const [error, setError] = useState<string | null>(null);
+  const [exportando, setExportando] = useState(false);
 
   // Hidrata el store con los datos que llegaron del servidor.
   useEffect(() => {
@@ -116,49 +98,37 @@ export function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
     }
   }
 
-  function exportCsv() {
-    const headers = [
-      "Nombre",
-      "Correo",
-      "Teléfono",
-      "Empresa",
-      "Producto",
-      "Mensaje",
-      "Estado",
-      "Correo enviado",
-      "Fecha",
-    ];
+  /**
+   * Descarga los leads que hay en pantalla como una hoja de Excel ya
+   * formateada. El archivo lo arma el servidor (`/api/leads/export`): antes
+   * era un CSV plano que Excel en español abría todo en una sola columna.
+   */
+  async function exportExcel() {
+    setExportando(true);
+    setError(null);
 
-    const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    try {
+      const response = await fetch("/api/leads/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: filtered.map((lead) => lead.id) }),
+      });
+      if (!response.ok) throw new Error("respuesta no ok");
 
-    const csv = [
-      headers.join(","),
-      ...filtered.map((lead) =>
-        [
-          lead.name,
-          lead.email,
-          lead.phone,
-          lead.company ?? "",
-          lead.productName,
-          lead.message ?? "",
-          STATUS_META[lead.status].label,
-          lead.emailSent ? "Sí" : "No",
-          new Date(lead.createdAt).toLocaleString("es-CO"),
-        ]
-          .map((value) => escape(String(value)))
-          .join(","),
-      ),
-    ].join("\r\n");
-
-    const blob = new Blob([`﻿${csv}`], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `leads-novastar-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `leads-novastar-${new Date()
+        .toISOString()
+        .slice(0, 10)}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError("No se pudo generar el archivo. Inténtalo de nuevo.");
+    } finally {
+      setExportando(false);
+    }
   }
 
   const hasFilters =
@@ -187,9 +157,9 @@ export function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
           className="rounded-xl border border-night-700 bg-night-900 px-4 py-2.5 text-sm text-white focus:border-nova-400 focus:outline-none"
         >
           <option value="TODOS">Todos los estados</option>
-          {STATUSES.map((status) => (
+          {LEAD_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {STATUS_META[status].label}
+              {LEAD_STATUS_LABELS[status]}
             </option>
           ))}
         </select>
@@ -209,12 +179,16 @@ export function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
 
         <button
           type="button"
-          onClick={exportCsv}
-          disabled={filtered.length === 0}
+          onClick={exportExcel}
+          disabled={filtered.length === 0 || exportando}
           className="flex items-center justify-center gap-2 rounded-xl border border-night-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:border-nova-400/60 hover:text-nova-300 disabled:opacity-50"
         >
-          <Download className="h-4 w-4" />
-          CSV
+          {exportando ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sheet className="h-4 w-4" />
+          )}
+          {exportando ? "Generando…" : "Exportar a Excel"}
         </button>
       </div>
 
@@ -270,12 +244,6 @@ export function LeadsTable({ initialLeads }: { initialLeads: LeadRow[] }) {
                 </td>
                 <td className="px-5 py-4">
                   <p className="text-sm text-slate-200">{lead.productName}</p>
-                  {!lead.emailSent && (
-                    <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-400/80">
-                      <MailWarning className="h-3 w-3" />
-                      correo no enviado
-                    </p>
-                  )}
                 </td>
                 <td className="px-5 py-4" onClick={(e) => e.stopPropagation()}>
                   <StatusSelect
@@ -398,12 +366,11 @@ function Th({
 }
 
 function StatusBadge({ status }: { status: LeadStatus }) {
-  const meta = STATUS_META[status];
   return (
     <span
-      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.className}`}
+      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASS[status]}`}
     >
-      {meta.label}
+      {LEAD_STATUS_LABELS[status]}
     </span>
   );
 }
@@ -423,11 +390,11 @@ function StatusSelect({
         value={value}
         disabled={loading}
         onChange={(event) => onChange(event.target.value as LeadStatus)}
-        className={`rounded-full border px-3 py-1.5 text-xs font-semibold focus:outline-none ${STATUS_META[value].className}`}
+        className={`rounded-full border px-3 py-1.5 text-xs font-semibold focus:outline-none ${STATUS_CLASS[value]}`}
       >
-        {STATUSES.map((status) => (
+        {LEAD_STATUSES.map((status) => (
           <option key={status} value={status} className="bg-night-900 text-white">
-            {STATUS_META[status].label}
+            {LEAD_STATUS_LABELS[status]}
           </option>
         ))}
       </select>
@@ -492,10 +459,6 @@ function LeadDetail({
           />
           <Detail label="Empresa" value={lead.company ?? "No especificada"} />
           <Detail label="Producto de interés" value={lead.productName} />
-          <Detail
-            label="Correo de agradecimiento"
-            value={lead.emailSent ? "Enviado correctamente" : "No enviado"}
-          />
           {lead.message && (
             <div>
               <dt className="text-xs font-semibold tracking-wide text-slate-500 uppercase">

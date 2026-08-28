@@ -7,11 +7,9 @@ import {
   ArrowLeft,
   Check,
   Loader2,
-  MailCheck,
   RotateCcw,
   Send,
 } from "lucide-react";
-import { PRODUCT_OPTIONS } from "@/data/products";
 import { leadSchema, zodErrorToFieldErrors } from "@/lib/validations";
 import { useLeadFormStore } from "@/store/lead-form-store";
 import { useUIStore } from "@/store/ui-store";
@@ -33,12 +31,10 @@ export function ContactForm({
     errors,
     status,
     feedback,
-    emailDelivered,
     setField,
     setErrors,
     setStatus,
     setFeedback,
-    setEmailDelivered,
     resetAfterSuccess,
   } = useLeadFormStore();
 
@@ -56,7 +52,9 @@ export function ContactForm({
     });
   }, [status]);
 
-  // Preselecciona el producto cuando se abre desde una tarjeta o ficha.
+  // El formulario ya no pregunta por el producto, pero si el visitante llega
+  // desde una tarjeta o una ficha tecnica ese dato viaja igual (oculto) para
+  // que en el dashboard se sepa de donde salio el lead.
   useEffect(() => {
     const preset = defaultProductSlug ?? selectedProductSlug;
     if (preset && !values.productSlug) {
@@ -103,7 +101,6 @@ export function ContactForm({
       }
 
       setStatus("success");
-      setEmailDelivered(Boolean(data.emailSent));
       setFeedback(data.message);
       resetAfterSuccess();
       onSuccess?.();
@@ -147,10 +144,8 @@ export function ContactForm({
           </p>
 
           <p className="mx-auto mt-5 flex max-w-sm items-center justify-center gap-2 rounded-full bg-night-900 px-4 py-2.5 text-xs leading-snug text-nova-300">
-            <MailCheck className="h-4 w-4 shrink-0" />
-            {emailDelivered
-              ? "Te enviamos un correo de confirmación. Revisa también la carpeta de spam."
-              : "Ya registramos tus datos. Un asesor te contactará muy pronto."}
+            <Check className="h-4 w-4 shrink-0" />
+            Ya registramos tus datos. Un asesor te contactará muy pronto.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -250,30 +245,6 @@ export function ContactForm({
             placeholder="Nombre de tu empresa"
             autoComplete="organization"
           />
-        </div>
-
-        <div>
-          <label htmlFor="productSlug" className={labelClass}>
-            Producto de interés <span className="text-nova-400">*</span>
-          </label>
-          <select
-            id="productSlug"
-            name="productSlug"
-            value={values.productSlug}
-            onChange={(event) => setField("productSlug", event.target.value)}
-            aria-invalid={Boolean(errors.productSlug)}
-            className={`${inputClass} ${
-              errors.productSlug ? "border-red-500/70" : ""
-            }`}
-          >
-            <option value="">Selecciona un producto…</option>
-            {PRODUCT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <FieldError message={errors.productSlug} />
         </div>
 
         <div>

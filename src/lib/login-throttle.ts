@@ -4,12 +4,11 @@ import { prisma } from "@/lib/prisma";
 /**
  * Freno de fuerza bruta para el login del panel.
  *
- * El contador vive en Postgres a proposito. `src/lib/rate-limit.ts` usa un
- * Map en memoria y sirve para el formulario publico, pero en Vercel cada
- * peticion puede caer en una instancia distinta (o en una recien arrancada),
- * asi que un contador en memoria no detiene un ataque: basta con reintentar
- * hasta que toque una instancia limpia. La base es el unico estado que todas
- * las instancias comparten.
+ * El contador vive en Postgres a proposito. En Vercel cada peticion puede caer
+ * en una instancia distinta (o en una recien arrancada), asi que un contador en
+ * memoria no detiene un ataque: basta con reintentar hasta que toque una
+ * instancia limpia. La base es el unico estado que todas las instancias
+ * comparten.
  *
  * Se cuentan dos claves por intento:
  *   - `email:<correo>`  frena el ataque contra una cuenta concreta.

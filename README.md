@@ -1,14 +1,14 @@
 # NovaStar — Landing + captación de leads
 
 Sitio web de NovaStar construido con **Next.js 16 (App Router)**, **Prisma 7 + PostgreSQL**,
-**Zustand**, **Auth.js v5** y **Resend**.
+**Zustand** y **Auth.js v5**.
 
 Incluye:
 
 - **Landing** con el catálogo completo de productos y sus fichas técnicas.
 - **Página de contacto** con formulario que guarda los interesados (leads) en la base de datos.
-- **Correo automático** de agradecimiento con Resend, personalizado con el nombre del interesado.
-- **Login privado** para administradores y **dashboard** con la ventana de *Leads*.
+- **Login privado** para administradores y **dashboard** con la ventana de
+  *Leads* y exportación a Excel.
 
 ---
 
@@ -114,46 +114,20 @@ Servidor `db`, usuario `novastar`, contraseña `novastar`, base `novastar`.
 
 ---
 
-## Configurar el envío de correos (Resend)
-
-1. Crea una cuenta en [resend.com](https://resend.com) y genera una API key.
-2. Ponla en `.env`:
-
-```env
-RESEND_API_KEY="re_xxxxxxxxxxxx"
-RESEND_FROM="NovaStar <comercial@tudominio.com>"
-RESEND_SALES_INBOX="ventas@tudominio.com"   # opcional: copia interna del equipo
-```
-
-3. Reinicia `npm run dev`.
-
-Notas:
-
-- `RESEND_FROM` debe usar un **dominio verificado** en Resend. Para pruebas
-  rápidas sirve `onboarding@resend.dev`, pero solo entrega correos a la
-  dirección con la que te registraste en Resend.
-- **Si `RESEND_API_KEY` está vacía el sitio sigue funcionando**: el lead se
-  guarda igual y queda marcado con `emailSent = false`, visible en el dashboard.
-
----
-
 ## Cómo funciona el flujo de un lead
 
-1. El visitante llena el formulario (nombre, correo, teléfono, empresa opcional,
-   producto de interés y un mensaje opcional).
-2. `POST /api/leads` valida los datos con Zod, aplica límite de peticiones por IP
-   y descarta bots con un campo trampa.
-3. **Primero se guarda el lead en PostgreSQL.**
-4. **Después** se envía el correo de agradecimiento con Resend, que saluda al
-   interesado por su nombre y menciona el producto solicitado.
-5. Si el correo sale bien se marca `emailSent = true` y se guarda el id del
-   mensaje. Si falla, el lead ya quedó registrado y el dashboard lo muestra con
-   el aviso "correo no enviado".
-6. Opcionalmente se envía un aviso interno al equipo comercial.
+1. El visitante llena el formulario: nombre, correo, teléfono, empresa opcional
+   y un mensaje opcional. **No se pregunta por el producto**; ese dato solo
+   viaja (oculto) cuando la persona llega desde la ficha de un producto.
+2. `POST /api/leads` valida los datos con Zod y descarta bots con un campo
+   trampa. **No hay límite por IP**: el equipo comercial carga leads desde su
+   propia tabla y un contador por IP los frenaría.
+3. El lead se guarda en PostgreSQL y ahí termina el flujo automático: **no se
+   envía ningún correo**. El contacto lo hace el equipo a mano.
 
 El administrador ve todo en **/dashboard/leads**: búsqueda, filtros por estado y
 producto, cambio de estado, ficha de detalle, atajos de correo/WhatsApp y
-exportación a CSV.
+**exportación a Excel** (`.xlsx` ya formateado, no un CSV plano).
 
 ---
 
@@ -176,14 +150,14 @@ src/
     api/
       auth/[...nextauth] # Auth.js
       leads/             # POST público, GET admin, PATCH y DELETE por id
+      leads/export/      # POST admin: descarga el .xlsx formateado
   auth.ts / auth.config.ts
   components/
     site/                # navbar, hero, catálogo, formulario, footer…
     auth/                # formulario de login
     dashboard/           # sidebar y tabla de leads
   data/products.ts       # catálogo y fichas técnicas (fuente única)
-  emails/                # plantilla del correo de agradecimiento
-  lib/                   # prisma, mail, validaciones, rate limit
+  lib/                   # prisma, validaciones, hoja de Excel de los leads
   store/                 # estado global con Zustand
   proxy.ts               # protege /dashboard (antes middleware.ts)
   lib/login-throttle.ts  # bloqueo por intentos fallidos de login
@@ -192,8 +166,8 @@ src/
 ### Editar el catálogo
 
 Todo el contenido de productos vive en **`src/data/products.ts`**. Agregar un
-producto ahí lo hace aparecer automáticamente en la landing, en el selector del
-formulario, en el footer y en los filtros del dashboard.
+producto ahí lo hace aparecer automáticamente en la landing, en el footer y en
+los filtros del dashboard.
 
 ---
 
@@ -238,8 +212,4 @@ tumbe un despliegue.
 1. Apunta `DATABASE_URL` a tu Postgres de producción.
 2. Define `AUTH_SECRET` (genera uno con `npx auth secret`), `NEXTAUTH_URL` y
    `NEXT_PUBLIC_SITE_URL` con el dominio real.
-3. Configura las variables de Resend.
-4. Ejecuta `npx prisma migrate deploy` y luego `npm run build && npm run start`.
-
-> El limitador de peticiones es en memoria: si despliegas en varias instancias
-> conviene moverlo a Redis o al rate limiting del proveedor.
+3. Ejecuta `npx prisma migrate deploy` y luego `npm run build && npm run start`.

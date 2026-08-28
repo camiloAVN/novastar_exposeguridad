@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { auth } from "@/auth";
 import { LoginForm } from "@/components/auth/login-form";
+import { NovaLogo } from "@/components/site/logo";
 
 export const metadata: Metadata = {
   title: "Acceso administradores",
@@ -41,10 +42,10 @@ export default async function LoginPage() {
               <ShieldCheck className="h-5 w-5 text-night-950" />
             </span>
             <div>
-              <p className="text-lg font-extrabold tracking-[0.2em] text-white">
-                NOVA<span className="text-nova-400">STAR</span>
+              <NovaLogo className="h-7 w-auto" />
+              <p className="mt-1 text-xs text-slate-500">
+                Panel de administración
               </p>
-              <p className="text-xs text-slate-500">Panel de administración</p>
             </div>
           </div>
 

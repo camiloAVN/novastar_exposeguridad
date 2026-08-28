@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,6 +9,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { WHATSAPP_URL, WHATSAPP_VISIBLE } from "@/data/contacto";
+import { NovaLogo } from "@/components/site/logo";
 
 /**
  * Portal de entrada: una sola pantalla con los accesos directos que pidió el
@@ -100,17 +100,8 @@ export default function HomePage() {
       <div className="relative w-full max-w-xl">
         {/* Encabezado */}
         <div className="text-center">
-          {/* El PNG original es muy ancho (19664×3661): se fija la altura y
-              el ancho se calcula solo para no deformarlo. */}
           <h1>
-            <Image
-              src="/imgs/Logo_NovaStar_Blanco.png"
-              alt="NovaStar"
-              width={966}
-              height={180}
-              priority
-              className="mx-auto h-12 w-auto sm:h-14"
-            />
+            <NovaLogo className="mx-auto h-12 w-auto sm:h-14" priority />
           </h1>
           <p className="mt-3 text-sm tracking-[0.3em] text-nova-300/80 uppercase">
             Control y visualización LED

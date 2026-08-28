@@ -20,9 +20,8 @@ export function CtaSection() {
               ¿Listo para dimensionar tu proyecto?
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base text-slate-300">
-              Déjanos tus datos y el producto que te interesa. Recibirás un
-              correo de confirmación al instante y la propuesta técnica en las
-              siguientes horas hábiles.
+              Déjanos tus datos y un asesor te contacta con la propuesta
+              técnica en las siguientes horas hábiles.
             </p>
             <Link
               href="/contacto"

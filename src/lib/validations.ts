@@ -31,12 +31,20 @@ export const leadSchema = z.object({
     .optional()
     .or(z.literal(""))
     .transform((value) => (value ? value : undefined)),
+  /**
+   * Producto de interes. Ya NO se pregunta en el formulario: solo llega
+   * cuando el visitante entra desde la ficha de un producto. Por eso es
+   * opcional, pero si llega tiene que ser un slug real del catalogo.
+   */
   productSlug: z
     .string()
     .refine(
-      (value) => PRODUCT_SLUGS.includes(value),
-      "Selecciona un producto de la lista",
-    ),
+      (value) => value === "" || PRODUCT_SLUGS.includes(value),
+      "Producto no reconocido",
+    )
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value ? value : undefined)),
   message: z
     .string()
     .trim()

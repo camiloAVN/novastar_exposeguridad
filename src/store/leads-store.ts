@@ -18,7 +18,6 @@ export type LeadRow = {
   message: string | null;
   status: LeadStatus;
   notes: string | null;
-  emailSent: boolean;
   createdAt: string;
 };
 

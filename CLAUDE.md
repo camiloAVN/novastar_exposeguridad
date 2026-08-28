@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
-Landing de NovaStar (control y visualización LED) con captación de leads, correo
-automático y panel privado de administradores. El código y los comentarios están
-en español; mantén ese idioma.
+Landing de NovaStar (control y visualización LED) con captación de leads y
+panel privado de administradores. El código y los comentarios están en español;
+mantén ese idioma.
 
 ## Comandos
 
@@ -97,29 +97,43 @@ desarrollo.
 ## Arquitectura
 
 **El catálogo es una sola fuente de verdad.** `src/data/products.ts` alimenta la
-landing, las fichas técnicas, el selector del formulario, el footer y los filtros
-del dashboard. Agregar un producto ahí lo propaga a todo; no hay tabla de
-productos en la base de datos. `Lead.productSlug` referencia esos slugs y
-`Lead.productName` guarda el nombre del momento del envío (histórico, sobrevive a
-que renombres el producto).
+landing, las fichas técnicas, el footer y los filtros del dashboard. Agregar un
+producto ahí lo propaga a todo; no hay tabla de productos en la base de datos.
+`Lead.productSlug` referencia esos slugs y `Lead.productName` guarda el nombre
+del momento del envío (histórico, sobrevive a que renombres el producto).
 
-**Flujo del lead (el orden importa, es requisito del cliente).** En
-`src/app/api/leads/route.ts`: valida con Zod → aplica rate limit por IP y
-honeypot → **1) guarda en Postgres** → **2) recién ahí envía el correo** con
-Resend → marca `emailSent`/`emailMessageId`. Si el correo falla el lead ya quedó
-guardado y el dashboard lo muestra con el aviso "correo no enviado". No inviertas
-ese orden.
+**El formulario ya no pregunta por el producto.** El cliente quitó el
+desplegable: la mayoría de los leads los carga el propio equipo comercial desde
+su tabla. `productSlug` es **opcional** en `src/lib/validations.ts` y solo llega
+cuando el visitante entra desde la ficha de un producto (viaja oculto, no hay
+campo visible). Cuando no llega, `src/app/api/leads/route.ts` guarda
+`asesoria-general`, que ya existe en el catálogo y sigue siendo filtrable. Las
+columnas de la base siguen siendo `NOT NULL`: no mandes `undefined`.
 
-**Resend es opcional por diseño.** Sin `RESEND_API_KEY` el cliente es `null`,
-`sendLeadThankYouEmail` devuelve `{sent:false}` y el sitio sigue funcionando. No
-lances excepciones ahí.
+**No hay correo automático ni límite por IP.** Los dos se quitaron a pedido del
+cliente. `POST /api/leads` valida con Zod, descarta bots con el honeypot y
+guarda; nada más. No vuelvas a meter Resend ni un rate limit en esa ruta sin que
+lo pidan. Las columnas `emailSent` / `emailMessageId` siguen en el esquema a
+propósito —era un cambio "por ahora"— pero ya no las escribe ni las lee nadie;
+borrarlas exigiría una migración.
+
+**La exportación del dashboard es un `.xlsx`, no un CSV.** El CSV separado por
+comas caía entero en la columna A al abrirlo en Excel en español (que usa `;`
+como separador de lista). Ahora `src/lib/leads-workbook.ts` arma la hoja con
+exceljs y `POST /api/leads/export` la sirve; el cliente manda los ids que tiene
+filtrados en pantalla. exceljs es Node puro: la ruta fija `runtime = "nodejs"` y
+el paquete está en `serverExternalPackages` para que Next no lo empaquete.
+Ojo con las fechas: Excel las guarda sin zona horaria y exceljs serializa los
+componentes UTC, así que `aHoraDeBogota()` las corre a la hora local antes de
+escribirlas. Sin eso, en Vercel (que corre en UTC) todo aparecería 5 horas
+adelantado.
 
 **El login tiene freno de fuerza bruta en la base, no en memoria.**
-`src/lib/login-throttle.ts` cuenta los fallos en la tabla `login_attempts`.
-`src/lib/rate-limit.ts` (Map en memoria) sirve para el formulario público, pero
-no para el login: en Vercel cada petición puede caer en una instancia distinta,
-así que un contador en memoria se reinicia solo y no frena nada. El bloqueo se
-aplica dentro de `authorize()` en `src/auth.ts` porque
+`src/lib/login-throttle.ts` cuenta los fallos en la tabla `login_attempts`. Tiene
+que vivir en Postgres: en Vercel cada petición puede caer en una instancia
+distinta, así que un contador en memoria se reinicia solo y no frena nada (por
+eso también se borró `src/lib/rate-limit.ts`, que era un Map en memoria). El
+bloqueo se aplica dentro de `authorize()` en `src/auth.ts` porque
 `/api/auth/callback/credentials` acepta POST directo sin pasar por el
 formulario; la comprobación en la server action solo existe para poder mostrar
 los minutos que faltan.
@@ -147,6 +161,9 @@ el schema es el mismo, así que un cambio de reglas aplica en ambos lados.
 - El panel del menú móvil es desplazable (`max-h-[calc(100dvh-4.5rem)]
   overflow-y-auto`) porque en horizontal no cabía y sus últimos enlaces quedaban
   inalcanzables.
+- El logo va en un solo componente, `src/components/site/logo.tsx`. El PNG es
+  larguísimo (19664×3661): se fija la altura por clase y el ancho se calcula
+  solo. Es la versión blanca, así que solo sirve sobre fondos oscuros.
 - Tema y utilidades propias (`nova-container`, `nova-card`, colores `night-*`,
   `nova-*`, `plasma-*`) se definen con `@theme` en `src/app/globals.css`
   (Tailwind v4, sin `tailwind.config`).

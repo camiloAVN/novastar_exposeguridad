@@ -18,8 +18,6 @@ type LeadFormState = {
   status: SubmitStatus;
   /** Mensaje general devuelto por el servidor (éxito o error) */
   feedback: string | null;
-  /** true si el correo de agradecimiento salió efectivamente */
-  emailDelivered: boolean;
 
   setField: <K extends keyof LeadFormValues>(
     field: K,
@@ -28,7 +26,6 @@ type LeadFormState = {
   setErrors: (errors: Record<string, string>) => void;
   setStatus: (status: SubmitStatus) => void;
   setFeedback: (feedback: string | null) => void;
-  setEmailDelivered: (delivered: boolean) => void;
   reset: () => void;
   resetAfterSuccess: () => void;
 };
@@ -55,7 +52,6 @@ export const useLeadFormStore = create<LeadFormState>()(
       errors: {},
       status: "idle",
       feedback: null,
-      emailDelivered: false,
 
       setField: (field, value) =>
         set((state) => ({
@@ -67,7 +63,6 @@ export const useLeadFormStore = create<LeadFormState>()(
       setErrors: (errors) => set({ errors }),
       setStatus: (status) => set({ status }),
       setFeedback: (feedback) => set({ feedback }),
-      setEmailDelivered: (emailDelivered) => set({ emailDelivered }),
 
       reset: () =>
         set({
@@ -75,7 +70,6 @@ export const useLeadFormStore = create<LeadFormState>()(
           errors: {},
           status: "idle",
           feedback: null,
-          emailDelivered: false,
         }),
 
       resetAfterSuccess: () =>

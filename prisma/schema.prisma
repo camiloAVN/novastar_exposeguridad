@@ -63,7 +63,9 @@ model Lead {
   message        String?
   status         LeadStatus @default(NUEVO)
   notes          String?
-  /// true cuando Resend confirmó el envío del correo de agradecimiento
+  /// Sin uso: el correo automático se quitó a pedido del cliente. Las dos
+  /// columnas se dejan porque era un cambio "por ahora" y borrarlas exigiría
+  /// una migración.
   emailSent      Boolean    @default(false)
   emailMessageId String?
   source         String     @default("landing")

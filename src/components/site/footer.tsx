@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { CATEGORIES, PRODUCTS } from "@/data/products";
+import { NovaLogo } from "./logo";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -9,14 +10,7 @@ export function Footer() {
     <footer className="border-t border-night-700 bg-night-950">
       <div className="nova-container grid gap-10 py-16 md:grid-cols-4">
         <div className="md:col-span-1">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-nova-400 to-plasma-500">
-              <span className="h-3.5 w-3.5 rounded-sm bg-night-950" />
-            </span>
-            <span className="text-lg font-extrabold tracking-[0.22em] text-white">
-              NOVA<span className="text-nova-400">STAR</span>
-            </span>
-          </div>
+          <NovaLogo className="h-9 w-auto" />
           <p className="mt-4 text-sm leading-relaxed text-slate-500">
             Soluciones de control y visualización LED para proyectos
             profesionales.

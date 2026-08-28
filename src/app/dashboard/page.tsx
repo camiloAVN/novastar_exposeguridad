@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Inbox, MailCheck, PhoneCall, TrendingUp } from "lucide-react";
+import { ArrowRight, CheckCircle2, Inbox, PhoneCall, TrendingUp } from "lucide-react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -15,12 +15,12 @@ export default async function DashboardPage() {
   const since = new Date();
   since.setDate(since.getDate() - 7);
 
-  const [total, nuevos, ultimaSemana, correosEnviados, porProducto, recientes] =
+  const [total, nuevos, ultimaSemana, cerrados, porProducto, recientes] =
     await Promise.all([
       prisma.lead.count(),
       prisma.lead.count({ where: { status: "NUEVO" } }),
       prisma.lead.count({ where: { createdAt: { gte: since } } }),
-      prisma.lead.count({ where: { emailSent: true } }),
+      prisma.lead.count({ where: { status: "CERRADO" } }),
       prisma.lead.groupBy({
         by: ["productName"],
         _count: { productName: true },
@@ -44,7 +44,7 @@ export default async function DashboardPage() {
     { label: "Leads totales", value: total, icon: Inbox },
     { label: "Sin contactar", value: nuevos, icon: PhoneCall },
     { label: "Últimos 7 días", value: ultimaSemana, icon: TrendingUp },
-    { label: "Correos enviados", value: correosEnviados, icon: MailCheck },
+    { label: "Cerrados", value: cerrados, icon: CheckCircle2 },
   ];
 
   return (

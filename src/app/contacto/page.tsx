@@ -10,6 +10,7 @@ import {
   Phone,
 } from "lucide-react";
 import { ContactForm } from "@/components/site/contact-form";
+import { NovaLogo } from "@/components/site/logo";
 import { getProductBySlug } from "@/data/products";
 import {
   CIUDAD,
@@ -25,7 +26,7 @@ import {
 export const metadata: Metadata = {
   title: "Solicitar información",
   description:
-    "Déjanos tus datos y el producto que te interesa. Te enviamos la ficha técnica y una propuesta a la medida.",
+    "Déjanos tus datos y un asesor te contacta con la ficha técnica y una propuesta a la medida.",
 };
 
 type PageProps = {
@@ -64,14 +65,7 @@ export default async function ContactoPage({ searchParams }: PageProps) {
             <ArrowLeft className="h-4 w-4" />
             Inicio
           </Link>
-          <span className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-nova-400 to-plasma-500">
-              <span className="h-3 w-3 rounded-sm bg-night-950" />
-            </span>
-            <span className="text-base font-extrabold tracking-[0.2em] text-white">
-              NOVA<span className="text-nova-400">STAR</span>
-            </span>
-          </span>
+          <NovaLogo className="h-7 w-auto" />
         </div>
       </header>
 
@@ -85,8 +79,7 @@ export default async function ContactoPage({ searchParams }: PageProps) {
                 <span className="nova-gradient-text">información</span>
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                Completa el formulario y recibirás un correo de confirmación de
-                inmediato.
+                Completa el formulario y un asesor te contactará muy pronto.
               </p>
             </div>
 
