@@ -1,9 +1,14 @@
 /**
  * Datos de contacto públicos, en un solo lugar.
  *
- * Los consumen el portal de inicio (`src/app/page.tsx`) y la página del
- * formulario (`src/app/contacto/page.tsx`). Cambiar un número aquí lo cambia
- * en los dos lados.
+ * Ahora mismo **solo se usan los de WhatsApp**, en el portal de inicio
+ * (`src/app/page.tsx`) y en la página del formulario
+ * (`src/app/contacto/page.tsx`). Cambiar el número aquí lo cambia en los dos.
+ *
+ * El resto (correo, teléfono, ciudad y horario) quedó sin usar cuando el
+ * cliente pidió quitar las tarjetas de contacto de debajo del formulario. Se
+ * dejan porque son datos de la empresa y volver a mostrarlos es solo cuestión
+ * de importarlos; ojo con que varios siguen siendo valores de relleno.
  */
 
 /** wa.me exige el número internacional sin "+", espacios ni guiones. */
